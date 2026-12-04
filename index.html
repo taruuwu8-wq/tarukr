@@ -232,7 +232,7 @@ function gate(st){
   var t=esc(D.title||'เรียนเกาหลี 6 เดือน'),h='<div class="gbox"><h1>'+t+'</h1>';
   if(st==='loading')h+='<p class="muted" style="text-align:center">กำลังโหลด...</p>';
   else if(st==='error')h+='<div class="box"><p>เชื่อมต่อระบบล็อกอินไม่ได้ (อาจไม่มีอินเทอร์เน็ต)</p><div class="row"><button class="btn main" data-act="retry">ลองใหม่</button><button class="btn ghost" data-act="offline">ใช้แบบออฟไลน์</button></div><p class="muted" style="margin-top:8px">โหมดออฟไลน์ใช้ข้อมูลในเครื่องนี้ จะซิงก์เมื่อเข้าสู่ระบบครั้งถัดไป</p></div>';
-  else h+='<p class="muted" style="text-align:center;margin-bottom:14px">เข้าสู่ระบบเพื่อเริ่มเรียน ความคืบหน้าจะซิงก์ทุกเครื่อง</p><div class="box"><input id="em" class="inp" type="email" autocomplete="email" placeholder="อีเมล"><input id="pw" class="inp" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)" style="margin-top:8px"><div class="row"><button class="btn main" data-act="login">เข้าสู่ระบบ</button></div><div class="row"><button class="btn ghost" data-act="signup">สมัครใหม่</button><button class="btn ghost" data-act="reset">ลืมรหัสผ่าน</button></div></div>';
+  else h+='<p class="muted" style="text-align:center;margin-bottom:14px">เข้าสู่ระบบเพื่อเริ่มเรียน</p><div class="box"><input id="em" class="inp" type="email" autocomplete="email" placeholder="อีเมล"><input id="pw" class="inp" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)" style="margin-top:8px"><div class="row"><button class="btn main" data-act="login">เข้าสู่ระบบ</button></div><div class="row"><button class="btn ghost" data-act="reset">ลืมรหัสผ่าน</button></div></div>';
   $('gate').innerHTML=h+'</div>';
 }
 function lock(st){document.body.classList.add('locked');gate(st)}
@@ -595,9 +595,9 @@ document.addEventListener('click',function(ev){
   else if(a==='tstart')tStart();
   else if(a==='tskip'){if(TG.on){tPick();$('tw').textContent=TG.it[0];$('tm').textContent=TG.it[1];var ti=$('tin');ti.value='';ti.focus()}}
   else if(a==='tsrc'){TG.src=el.getAttribute('data-s');TG.last=null;vType()}
-  else if(a==='login'||a==='signup'){
+  else if(a==='login'){
     var em=$('em').value.trim(),pw=$('pw').value;if(!em||!pw){toast('กรอกอีเมลและรหัสผ่าน');return}
-    (a==='login'?FB.auth.signInWithEmailAndPassword(em,pw):FB.auth.createUserWithEmailAndPassword(em,pw)).then(function(){toast(a==='login'?'เข้าสู่ระบบแล้ว':'สมัครเรียบร้อย')}).catch(function(e){toast(authErr(e))});
+    FB.auth.signInWithEmailAndPassword(em,pw).then(function(){toast('เข้าสู่ระบบแล้ว')}).catch(function(e){toast(authErr(e))});
   }
   else if(a==='reset'){var em2=$('em').value.trim();if(!em2){toast('กรอกอีเมลก่อน');return}FB.auth.sendPasswordResetEmail(em2).then(function(){toast('ส่งลิงก์ตั้งรหัสใหม่ไปที่อีเมลแล้ว')}).catch(function(e){toast(authErr(e))})}
   else if(a==='logout'){if(!confirm('ออกจากระบบ? ข้อมูลในเครื่องนี้จะถูกล้าง (ข้อมูลในบัญชียังอยู่ครบ)'))return;clearTimeout(pushT);FB.auth.signOut().then(function(){S={done:{},cards:[],dir:'ko',days:{},my:[],miss:[],best:{words:0,sent:0},start:today()};lsSet(KEY,JSON.stringify(S));go('plan');lock('login')})}
