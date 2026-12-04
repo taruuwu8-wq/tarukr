@@ -134,11 +134,31 @@ body.hasbg{background:transparent}
 .sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
 .sw.on{box-shadow:0 0 0 2px var(--ink)}
 .emo{font-size:26px;background:var(--bg);border:1px solid var(--line);border-radius:10px;width:46px;height:46px;cursor:pointer}
+.tk{cursor:pointer;border-bottom:1px dotted var(--mute);border-radius:3px}
+.tk:hover,.tk.on{background:var(--soft)}
+#pop{display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;width:min(94vw,440px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+#pop .pk{font-size:22px;font-weight:700}
+#pop .pm{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+#pop .pm>div{flex:1}
+#kb{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9;background:var(--card);border-top:1px solid var(--line);padding:8px 6px 10px;box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+#kb .kr{display:flex;gap:5px;justify-content:center;margin-bottom:5px}
+#kb button{flex:1;max-width:54px;height:46px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:19px;cursor:pointer;padding:0}
+#kb button:active{background:var(--soft)}
+#kb button.w{max-width:none;font-size:14px}
+#kb button.sh{background:var(--accent);color:var(--accent-ink)}
+#kb .kn{display:block;font-size:9px;color:var(--mute);line-height:1}
+#kbt{display:none;position:fixed;right:12px;bottom:12px;z-index:9}
+body.kbon .wrap{padding-bottom:280px}
+.step{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.step:first-of-type{border-top:0}
+.step .sn{width:30px;height:30px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
+.step.ok .sn{background:var(--good);color:#fff}
+.step>div{flex:1}
 .thumb{width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin:6px 0}
 </style>
 </head>
 <body>
-<div id="bgl"></div><div id="bgo"></div><div id="stk"></div><div id="stkbar"></div>
+<div id="bgl"></div><div id="bgo"></div><div id="stk"></div><div id="stkbar"></div><div id="pop"></div><div id="kb"></div><button id="kbt" class="btn sm main">⌨️ แป้นเกาหลี</button>
 <div class="wrap">
   <h1 id="apptitle">เรียนเกาหลี 6 เดือน</h1>
   <nav class="tabs" id="tabs">
@@ -329,9 +349,10 @@ function nextLesson(){for(var i=0;i<LESSONS.length;i++)if(!S.done[LESSONS[i].id]
 /* ---------- nav ---------- */
 var view='plan';
 function go(v,arg){
-  view=v;tStop();
-  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-v')===v||((v==='lesson'||v==='miss'||v==='deco')&&b.getAttribute('data-v')==='plan'))});
-  if(v==='deco')vDeco();else if(v==='miss')vMiss();else if(v==='type')vType();else if(v==='plan')vPlan();else if(v==='lesson')vLesson(arg);else if(v==='cards')vCards(true);else if(v==='words')vWords();else if(v==='listen')vListen(true);
+  view=v;tStop();closePop();if(['today','cards','lesson','listen','miss'].indexOf(v)<0)TM=false;if(v==='today')TM=true;
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-v')===v||((v==='lesson'||v==='miss'||v==='deco'||v==='today')&&b.getAttribute('data-v')==='plan'))});
+  if(v==='today')vToday();else if(v==='deco')vDeco();else if(v==='miss')vMiss();else if(v==='type')vType();else if(v==='plan')vPlan();else if(v==='lesson')vLesson(arg);else if(v==='cards')vCards(true);else if(v==='words')vWords();else if(v==='listen')vListen(true);
+  if(TM&&v!=='today'){var bb=document.createElement('div');bb.className='topbar';bb.innerHTML='<button class="link" data-act="go" data-v="today">← กลับไปเรียนวันนี้</button>';$('view').insertBefore(bb,$('view').firstChild)}
   badge();window.scrollTo(0,0);
 }
 
@@ -340,7 +361,8 @@ function vPlan(){
   var done=LESSONS.filter(function(L){return S.done[L.id]}).length,nx=nextLesson(),pct=Math.round(done/LESSONS.length*100);
   var h='<div class="stats"><div class="stat"><b>'+done+'/'+LESSONS.length+'</b><span>บทที่เรียนแล้ว</span></div><div class="stat"><b>'+S.cards.length+'</b><span>คำในการ์ด</span></div><div class="stat"><b>'+dueCount()+'</b><span>ต้องทวนวันนี้</span></div></div>';
   h+='<div class="box"><div class="muted">ความคืบหน้า '+pct+'% · คำศัพท์ทั้งคอร์ส '+ALLV.length+' คำ</div><div class="bar"><i style="width:'+pct+'%"></i></div>';
-  h+='<div class="row">'+(nx?'<button class="btn main" data-act="open" data-id="'+nx.id+'">เรียนต่อ: บท '+nx.id+'</button>':'<button class="btn main" disabled>เรียนครบแล้ว 🎉</button>')+'<button class="btn ghost" data-act="go" data-v="cards">ทวนการ์ด</button></div>';
+  h+='<div class="row"><button class="btn main" data-act="go" data-v="today">▶ เรียนวันนี้</button></div>';
+  h+='<div class="row">'+(nx?'<button class="btn ghost" data-act="open" data-id="'+nx.id+'">เรียนต่อ: บท '+nx.id+'</button>':'<button class="btn ghost" disabled>เรียนครบแล้ว 🎉</button>')+'<button class="btn ghost" data-act="go" data-v="cards">ทวนการ์ด</button></div>';
   h+='<div class="row"><button class="btn ghost" data-act="go" data-v="miss">📕 สมุดข้อผิด ('+S.miss.length+')</button><button class="btn ghost" data-act="go" data-v="deco">🎨 แต่งแอป</button></div>';
   var ex=expected(),gap=done-ex,st=streak(),dh='',d=new Date();d.setDate(d.getDate()-13);
   for(var i=0;i<14;i++){var k=ymd(d);dh+='<span class="'+(S.days[k]?'on ':'')+(isWE(d)?'we ':'')+(i===13?'td':'')+'">'+d.getDate()+'</span>';d.setDate(d.getDate()+1)}
@@ -398,8 +420,8 @@ function vLesson(id){
   var h='<div class="topbar"><button class="link" data-act="go" data-v="plan">← แผนเรียน</button><span class="muted">บท '+(idx+1)+' จาก '+LESSONS.length+'</span></div>';
   h+='<div class="eyebrow">สัปดาห์ '+L.w+' · วันที่ '+id.split('-')[1]+'</div><h2>'+fmt(L.title)+'</h2>';
   if(L.G.length)h+='<section class="box"><h3>ไวยากรณ์ / สรุป</h3>'+L.G.map(function(g){return '<p>'+fmt(g)+'</p>'}).join('')+'</section>';
-  if(L.E.length)h+='<section class="box"><h3>ตัวอย่าง</h3>'+L.E.map(function(e){return '<div class="sr"><div><div class="ko">'+esc(e[0])+'</div><div class="th">'+esc(e[1])+'</div></div>'+spk(e[0])+'</div>'}).join('')+'</section>';
-  if(L.P.length)h+='<section class="box"><h3>บทอ่าน — ลองอ่านเองก่อน แล้วค่อยเปิดคำแปล</h3><div class="passage hide" id="psg">'+L.P.map(function(e){return '<div class="pl"><div class="ko"><span>'+esc(e[0])+'</span>'+spk(e[0])+'</div><div class="th tr">'+esc(e[1])+'</div></div>'}).join('')+'</div><div class="row2"><button class="btn sm ghost" data-act="tr">แสดง/ซ่อนคำแปล</button><button class="btn sm ghost" data-act="say" data-say="'+esc(L.P.map(function(e){return e[0]}).join(' '))+'">🔊 ฟังทั้งหมด</button></div></section>';
+  if(L.E.length)h+='<section class="box"><h3>ตัวอย่าง</h3>'+L.E.map(function(e){return '<div class="sr"><div><div class="ko">'+tok(e[0])+'</div><div class="th">'+esc(e[1])+'</div></div>'+spk(e[0])+'</div>'}).join('')+'</section>';
+  if(L.P.length)h+='<section class="box"><h3>บทอ่าน — ลองอ่านเองก่อน แล้วค่อยเปิดคำแปล</h3><div class="passage hide" id="psg">'+L.P.map(function(e){return '<div class="pl"><div class="ko"><span>'+tok(e[0])+'</span>'+spk(e[0])+'</div><div class="th tr">'+esc(e[1])+'</div></div>'}).join('')+'</div><div class="row2"><button class="btn sm ghost" data-act="tr">แสดง/ซ่อนคำแปล</button><button class="btn sm ghost" data-act="say" data-say="'+esc(L.P.map(function(e){return e[0]}).join(' '))+'">🔊 ฟังทั้งหมด</button></div></section>';
   if(L.V.length)h+='<section class="box"><h3>คำศัพท์ ('+L.V.length+')</h3><table class="vt">'+L.V.map(function(v){return '<tr><td class="k">'+esc(v[0])+'</td><td>'+esc(v[1])+'</td><td class="s">'+spk(v[0])+'</td></tr>'}).join('')+'</table></section>';
   if(L.X.length){var n=0;h+='<section class="box"><h3>แบบฝึกหัด <span class="score" id="score"></span></h3>'+L.X.map(function(x){return exItem(x,++n)}).join('')+'</section>'}
   if(L.V.length){var m=0;h+='<section class="box"><h3>ทดสอบคำศัพท์บทนี้</h3><div id="quiz">'+genQuiz(L).map(function(x){return exItem(x,++m)}).join('')+'</div><div class="row2"><button class="btn sm ghost" data-act="requiz">สุ่มคำถามใหม่</button></div></section>'}
@@ -488,7 +510,7 @@ function vListen(fresh){
   h+='</div>';
   $('view').innerHTML=h;
 }
-function lDone(ok,msg){LS.done=true;LS.n++;if(ok)LS.ok++;logDay();vListen(false);var f=$('lfb');f.className='fb '+(ok?'ok':'no');f.textContent=msg}
+function lDone(ok,msg){LS.done=true;LS.n++;if(ok)LS.ok++;if(!S.lc||S.lc.d!==today())S.lc={d:today(),n:0};S.lc.n++;if(TM&&S.lc.n===5)toast('ฝึกฟังครบ 5 ข้อแล้ว 🎉');logDay();save();vListen(false);var f=$('lfb');f.className='fb '+(ok?'ok':'no');f.textContent=msg}
 
 /* ---------- events ---------- */
 document.addEventListener('click',function(ev){
@@ -519,7 +541,7 @@ document.addEventListener('click',function(ev){
   else if(a==='finish'){
     var L=CURL;
     if(S.done[L.id]){delete S.done[L.id];save();toast('ยกเลิกสถานะเรียนแล้ว')}
-    else{S.done[L.id]=true;logDay();var added=addWords(L.V);toast('จบบท '+L.id+' · เพิ่มการ์ด '+added+' คำ')}
+    else{S.done[L.id]=true;S.lt=today();logDay();var added=addWords(L.V);toast('จบบท '+L.id+' · เพิ่มการ์ด '+added+' คำ')}
     save();$('fin').innerHTML=finBtn(L);badge();
   }
   else if(a==='flip'){if(!flip){flip=true;vCards(false)}}
@@ -546,6 +568,8 @@ document.addEventListener('click',function(ev){
   else if(a==='sdone'){EDIT=false;SEL=null;renderStickers();if(view==='deco')vDeco()}
   else if(a==='sclear'){if(confirm('ลบสติกเกอร์ทั้งหมด?')){D.st=[];dSave();renderStickers();vDeco()}}
   else if(a==='dreset'){if(confirm('คืนค่าการแต่งทั้งหมด (สี ชื่อ พื้นหลัง สติกเกอร์)?')){D={accent:'',title:'',bg:'',dim:.55,st:[]};dSave();EDIT=false;applyDeco();vDeco()}}
+  else if(a==='tk')showPop(el);
+  else if(a==='pclose')closePop();
   else if(a==='tstart')tStart();
   else if(a==='tskip'){if(TG.on){tPick();$('tw').textContent=TG.it[0];$('tm').textContent=TG.it[1];var ti=$('tin');ti.value='';ti.focus()}}
   else if(a==='tsrc'){TG.src=el.getAttribute('data-s');TG.last=null;vType()}
@@ -625,6 +649,116 @@ function vDeco(){
   function end(){if(DRAG){DRAG=null;dSave();renderStickers()}}
   L.addEventListener('pointerup',end);L.addEventListener('pointercancel',end);
 })();
+
+/* ---------- today ---------- */
+var TM=false;
+function vToday(){
+  var due=dueCount(),nx=nextLesson(),ln=(S.lc&&S.lc.d===today())?S.lc.n:0,d=new Date(),we=isWE(d);
+  var s1=due===0,s2=S.lt===today()||!nx,s3=ln>=5,all=s1&&s2&&s3;
+  var h='<div class="topbar"><button class="link" data-act="go" data-v="plan">← แผน</button><span class="muted">'+d.toLocaleDateString('th-TH',{weekday:'long',day:'numeric',month:'short'})+'</span></div><h2>เรียนวันนี้'+(all?' ✅':'')+'</h2>';
+  if(we)h+='<p class="muted">วันหยุด: ทวนการ์ดอย่างเดียวก็พอ บทใหม่ไว้วันจันทร์</p>';
+  h+='<section class="box">';
+  h+='<div class="step'+(s1?' ok':'')+'"><span class="sn">'+(s1?'✓':'1')+'</span><div><b>ทวนการ์ด</b><div class="muted">'+(s1?'ทวนครบแล้ว':'ถึงกำหนด '+due+' ใบ')+'</div></div>'+(s1?'':'<button class="btn sm main" data-act="go" data-v="cards">ไป</button>')+'</div>';
+  h+='<div class="step'+(s2?' ok':'')+'"><span class="sn">'+(s2?'✓':'2')+'</span><div><b>บทใหม่</b><div class="muted">'+(!nx?'เรียนครบทุกบทแล้ว':s2?'วันนี้เรียนแล้ว · บทถัดไป '+nx.id:'บท '+nx.id+' · '+fmt(nx.title))+'</div></div>'+(nx&&!s2?'<button class="btn sm main" data-act="open" data-id="'+nx.id+'">ไป</button>':'')+'</div>';
+  h+='<div class="step'+(s3?' ok':'')+'"><span class="sn">'+(s3?'✓':'3')+'</span><div><b>ฝึกฟัง 5 ข้อ</b><div class="muted">ทำแล้ว '+Math.min(ln,5)+'/5</div></div>'+(s3?'':'<button class="btn sm main" data-act="go" data-v="listen">ไป</button>')+'</div>';
+  if(S.miss.length)h+='<div class="step"><span class="sn">+</span><div><b>สมุดข้อผิด (ไม่บังคับ)</b><div class="muted">ค้างอยู่ '+S.miss.length+' ข้อ</div></div><button class="btn sm ghost" data-act="go" data-v="miss">ไป</button></div>';
+  h+='</section>';
+  if(all)h+='<div class="box empty"><b>วันนี้ครบแล้ว เก่งมาก 🎉</b>🔥 เรียนติดต่อกัน '+streak()+' วัน</div>';
+  $('view').innerHTML=h;
+}
+
+/* ---------- tap word lookup ---------- */
+var JL='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JV='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',JT=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+function dec(c){if(!c)return null;var n=c.charCodeAt(0)-0xAC00;if(n<0||n>11171)return null;return{l:Math.floor(n/588),v:Math.floor(n%588/28),t:n%28}}
+function com(l,v,t){return String.fromCharCode(0xAC00+(l*21+v)*28+(t||0))}
+function tok(s){return s.split(' ').map(function(w){return /[가-힣]/.test(w)?'<span class="tk" data-act="tk">'+esc(w)+'</span>':esc(w)}).join(' ')}
+var PART={'은':'หัวเรื่อง','는':'หัวเรื่อง','이':'ประธาน','가':'ประธาน','을':'กรรม','를':'กรรม','에':'ที่/ไป/เวลา','에서':'ที่ (ทำ)/จาก','도':'ก็/ด้วย','만':'เท่านั้น','의':'ของ','와':'และ','과':'และ','하고':'และ/กับ','랑':'และ/กับ','이랑':'และ/กับ','한테':'ให้/ถึง (คน)','에게':'ให้/ถึง (คน)','께':'ให้ (ยกย่อง)','까지':'ถึง','부터':'ตั้งแต่','보다':'กว่า','처럼':'เหมือน','로':'ด้วย/ไปทาง','으로':'ด้วย/ไปทาง','에는':'ส่วนที่/ในตอน','께서':'ประธาน (ยกย่อง)','이나':'หรือ','나':'หรือ','요':'(สุภาพ)','이에요':'เป็น/คือ','예요':'เป็น/คือ','이야':'เป็น (กันเอง)','야':'เป็น (กันเอง)'};
+var VC={0:[0,1],4:[4,5],8:[8,9],13:[13,14],20:[6,4],18:[4,0],1:[1],5:[5]};
+function stemHit(stem,w){
+  if(w.indexOf(stem)===0)return true;
+  var k=stem.length-1;if(w.length<=k||w.slice(0,k)!==stem.slice(0,k))return false;
+  var a=dec(stem[k]),b=dec(w[k]);if(!a||!b||a.t||a.l!==b.l)return false;
+  if(stem[k]==='하'&&(w[k]==='해'||w[k]==='했'))return true;
+  return (VC[a.v]||[]).indexOf(b.v)>=0;
+}
+var DIC=null;
+function lookup(word){
+  if(!DIC){DIC={};ALLV.forEach(function(v){(DIC[v.k]=DIC[v.k]||[]).push([v.t,v.l])})}
+  S.my.forEach(function(v){if(!DIC[v[0]]||!DIC[v[0]].some(function(x){return x[1]==='my'}))(DIC[v[0]]=DIC[v[0]]||[]).push([v[1],'my'])});
+  var w=word.replace(/[^가-힣]/g,''),out=[],seen={};
+  function add(k,note){if(seen[k]||!DIC[k])return;seen[k]=1;DIC[k].forEach(function(x){out.push({k:k,t:x[0],l:x[1],n:note})})}
+  add(w);
+  if(!out.length)for(var n=w.length-1;n>=1;n--){var k=w.slice(0,n);if(DIC[k]&&!/다$/.test(k)){var r=w.slice(n);add(k,PART[r]?'+ '+r+' = '+PART[r]:'+ '+r);break}}
+  if(!out.length||out[0].k.length<2){var best=null;Object.keys(DIC).forEach(function(k){if(!/다$/.test(k)||k.length<2)return;var st=k.slice(0,-1);if(st.length&&stemHit(st,w)&&(!best||st.length>best.length-1))best=k});if(best)add(best,'รูปพจนานุกรม (ในประโยคถูกผันแล้ว)')}
+  return{w:w,list:out.slice(0,4)};
+}
+function closePop(){var p=$('pop');if(p)p.style.display='none';Array.prototype.forEach.call(document.querySelectorAll('.tk.on'),function(e){e.classList.remove('on')})}
+function showPop(el){
+  closePop();el.classList.add('on');var r=lookup(el.textContent),p=$('pop');
+  var h='<div class="topbar"><span class="pk">'+esc(r.w)+'</span><span>'+spk(r.w)+' <button class="link" data-act="pclose">ปิด</button></span></div>';
+  h+=r.list.length?r.list.map(function(x){return '<div class="pm"><div><b>'+esc(x.k)+'</b> — '+esc(x.t)+'<div class="muted">'+(x.n?esc(x.n)+' · ':'')+(x.l==='my'?'คำของฉัน':'บท '+x.l)+'</div></div>'+spk(x.k)+'</div>'}).join(''):'<p class="muted">ไม่พบในคำศัพท์ของคอร์ส (อาจเป็นรูปผันที่ยังไม่ได้เรียน)</p>';
+  h+='<div class="row2"><a class="btn sm ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://papago.naver.com/?sk=ko&tk=th&st='+encodeURIComponent(r.w)+'">แปลใน Papago ↗</a></div>';
+  p.innerHTML=h;p.style.display='block';
+}
+
+/* ---------- on-screen Korean keyboard ---------- */
+var KB={open:false,sh:false,tgt:null},FINE=!!(window.matchMedia&&matchMedia('(pointer:fine)').matches);
+try{KB.open=localStorage.getItem('kor-kb')!=='0'&&FINE}catch(e){}
+var KMAP={q:'ㅂ',w:'ㅈ',e:'ㄷ',r:'ㄱ',t:'ㅅ',y:'ㅛ',u:'ㅕ',i:'ㅑ',o:'ㅐ',p:'ㅔ',a:'ㅁ',s:'ㄴ',d:'ㅇ',f:'ㄹ',g:'ㅎ',h:'ㅗ',j:'ㅓ',k:'ㅏ',l:'ㅣ',z:'ㅋ',x:'ㅌ',c:'ㅊ',v:'ㅍ',b:'ㅠ',n:'ㅜ',m:'ㅡ',Q:'ㅃ',W:'ㅉ',E:'ㄸ',R:'ㄲ',T:'ㅆ',O:'ㅒ',P:'ㅖ'};
+var ROWS=[['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l'],['z','x','c','v','b','n','m']];
+var CT={'ㄱㅅ':'ㄳ','ㄴㅈ':'ㄵ','ㄴㅎ':'ㄶ','ㄹㄱ':'ㄺ','ㄹㅁ':'ㄻ','ㄹㅂ':'ㄼ','ㄹㅅ':'ㄽ','ㄹㅌ':'ㄾ','ㄹㅍ':'ㄿ','ㄹㅎ':'ㅀ','ㅂㅅ':'ㅄ'},CV={'ㅗㅏ':'ㅘ','ㅗㅐ':'ㅙ','ㅗㅣ':'ㅚ','ㅜㅓ':'ㅝ','ㅜㅔ':'ㅞ','ㅜㅣ':'ㅟ','ㅡㅣ':'ㅢ'};
+function inv(o,v){for(var k in o)if(o[k]===v)return k;return null}
+function hType(s,j){
+  var c=s.slice(-1),p=s.slice(0,-1),d=dec(c),isV=JV.indexOf(j)>=0;
+  if(!isV){
+    if(d&&!d.t&&JT.indexOf(j)>0)return p+com(d.l,d.v,JT.indexOf(j));
+    if(d&&d.t&&CT[JT[d.t]+j])return p+com(d.l,d.v,JT.indexOf(CT[JT[d.t]+j]));
+    return s+j;
+  }
+  if(d&&d.t){var tj=JT[d.t],pair=inv(CT,tj);
+    if(pair)return p+com(d.l,d.v,JT.indexOf(pair[0]))+com(JL.indexOf(pair[1]),JV.indexOf(j));
+    if(JL.indexOf(tj)>=0)return p+com(d.l,d.v,0)+com(JL.indexOf(tj),JV.indexOf(j));
+    return s+j;}
+  if(d&&!d.t&&CV[JV[d.v]+j])return p+com(d.l,JV.indexOf(CV[JV[d.v]+j]),0);
+  if(c&&JL.indexOf(c)>=0)return p+com(JL.indexOf(c),JV.indexOf(j),0);
+  return s+j;
+}
+function hBack(s){
+  var c=s.slice(-1),p=s.slice(0,-1),d=dec(c);if(!d)return p;
+  if(d.t){var pair=inv(CT,JT[d.t]);return p+com(d.l,d.v,pair?JT.indexOf(pair[0]):0)}
+  var cv=inv(CV,JV[d.v]);if(cv)return p+com(d.l,JV.indexOf(cv[0]),0);
+  return p+JL[d.l];
+}
+function kbSet(fn){var i=KB.tgt;if(!i)return;i.value=fn(i.value);try{i.setSelectionRange(i.value.length,i.value.length)}catch(e){}i.dispatchEvent(new Event('input',{bubbles:true}))}
+function kbRender(){
+  var g=function(k){var j=KB.sh&&KMAP[k.toUpperCase()]?KMAP[k.toUpperCase()]:KMAP[k];return '<button data-j="'+j+'">'+j+'<span class="kn">'+k.toUpperCase()+'</span></button>'};
+  $('kb').innerHTML='<div class="kr">'+ROWS[0].map(g).join('')+'</div><div class="kr">'+ROWS[1].map(g).join('')+'</div><div class="kr"><button class="w'+(KB.sh?' sh':'')+'" data-k="sh">⇧</button>'+ROWS[2].map(g).join('')+'<button class="w" data-k="bs">⌫</button></div><div class="kr"><button class="w" data-k="hide" style="max-width:90px">ซ่อน</button><button class="w" data-k="sp" style="max-width:260px">เว้นวรรค</button><button class="w" data-k="en" style="max-width:90px">ตรวจ ↵</button></div>';
+}
+function isKo(el){return !!(el&&el.tagName==='INPUT'&&el.getAttribute('lang')==='ko')}
+function kbShow(){
+  var foc=KB.tgt&&document.activeElement===KB.tgt,on=KB.open&&foc;
+  $('kb').style.display=on?'block':'none';document.body.classList.toggle('kbon',!!on);
+  $('kbt').style.display=(foc&&!on)?'block':'none';if(on)kbRender();
+}
+document.addEventListener('focusin',function(e){if(isKo(e.target)){KB.tgt=e.target;kbShow()}});
+document.addEventListener('focusout',function(){setTimeout(function(){if(!isKo(document.activeElement)){$('kb').style.display='none';$('kbt').style.display='none';document.body.classList.remove('kbon')}},150)});
+$('kbt').addEventListener('pointerdown',function(e){e.preventDefault()});
+$('kbt').addEventListener('click',function(){KB.open=true;try{localStorage.setItem('kor-kb','1')}catch(e){}kbShow()});
+$('kb').addEventListener('pointerdown',function(e){
+  var b=e.target.closest('button');if(!b)return;e.preventDefault();
+  var j=b.getAttribute('data-j'),k=b.getAttribute('data-k');
+  if(j){kbSet(function(s){return hType(s,j)});if(KB.sh){KB.sh=false;kbRender()}}
+  else if(k==='sh'){KB.sh=!KB.sh;kbRender()}
+  else if(k==='bs')kbSet(hBack);
+  else if(k==='sp')kbSet(function(s){return s+' '});
+  else if(k==='en'&&KB.tgt)KB.tgt.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));
+  else if(k==='hide'){KB.open=false;try{localStorage.setItem('kor-kb','0')}catch(e){}kbShow()}
+});
+document.addEventListener('keydown',function(e){
+  if(!KB.open||!isKo(e.target)||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  if(KMAP[e.key]){e.preventDefault();var j=KMAP[e.key];kbSet(function(s){return hType(s,j)})}
+  else if(e.key==='Backspace'&&e.target.selectionStart===e.target.value.length&&e.target.selectionEnd===e.target.value.length){e.preventDefault();kbSet(hBack)}
+},true);
 
 dLoad();applyDeco();
 load();go('plan');initFB();
