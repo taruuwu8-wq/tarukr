@@ -1,16 +1,16 @@
 # tarukr — เรียนเกาหลี 6 เดือน
 
-เว็บ: https://tarukr.web.app (หลัง deploy)
+เว็บ: https://taruuwu8-wq.github.io/tarukr/ (GitHub Pages: Settings → Pages → Deploy from a branch → main / root)
+ข้อมูลผู้ใช้: Firebase Auth (อีเมล) + Firestore
 
 เว็บแอปเรียนภาษาเกาหลี 120 บท (24 สัปดาห์ จ.–ศ.) พร้อมการ์ดคำศัพท์ ฝึกฟัง ฝึกพิมพ์ สมุดข้อผิด และซิงก์ผ่าน Firebase
 เป็นเว็บแบบ static ล้วน ไม่มี backend ความคืบหน้าเก็บใน localStorage ของเบราว์เซอร์
 
 ## โครงสร้าง
 ```
-public/
-  index.html      แอปทั้งหมด (UI + logic)
-  data/m1.js–m6.js  เนื้อหา 1 ไฟล์ต่อ 1 เดือน (4 สัปดาห์)
-  firebase-config.js  ค่า config ของ Firebase (ใส่เอง)
+index.html      แอปทั้งหมด (UI + logic)
+data/m1.js–m6.js  เนื้อหา 1 ไฟล์ต่อ 1 เดือน (4 สัปดาห์)
+firebase-config.js  ค่า config ของ Firebase (ใส่เอง)
 firebase.json     ตั้งค่า Hosting + Firestore rules
 firestore.rules   สิทธิ์เข้าถึงข้อมูล (เจ้าของเท่านั้น)
 ```
@@ -29,9 +29,9 @@ firestore.rules   สิทธิ์เข้าถึงข้อมูล (เ
 
 ## ลองรันในเครื่อง
 ```bash
-npx serve public
+npx serve .
 # หรือ
-python3 -m http.server -d public 8000
+python3 -m http.server 8000
 ```
 
 ## ขึ้น Git
