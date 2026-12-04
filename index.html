@@ -119,11 +119,28 @@ details.wk summary::-webkit-details-marker{display:none}
 .reveal .ko{font-size:22px}
 textarea.inp{min-height:110px;font-size:14px;resize:vertical}
 .del{border:0;background:none;color:var(--bad);font-size:18px;cursor:pointer;padding:2px 6px}
+html{background:var(--bg)}
+body.hasbg{background:transparent}
+#bgl{position:fixed;inset:0;z-index:-2;background-size:cover;background-position:center}
+#bgo{position:fixed;inset:0;z-index:-1;background:var(--bg);opacity:0}
+#stk{position:fixed;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+#stk.edit{pointer-events:auto;background:rgba(0,0,0,.06)}
+#stk .st{position:absolute;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;touch-action:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.18))}
+#stk.edit .st{cursor:grab}
+#stk .st.sel{outline:2px dashed var(--accent);outline-offset:4px}
+#stkbar{display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;width:min(92vw,420px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+#stkbar input[type=range],.box input[type=range]{width:100%}
+.sws{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
+.sw.on{box-shadow:0 0 0 2px var(--ink)}
+.emo{font-size:26px;background:var(--bg);border:1px solid var(--line);border-radius:10px;width:46px;height:46px;cursor:pointer}
+.thumb{width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin:6px 0}
 </style>
 </head>
 <body>
+<div id="bgl"></div><div id="bgo"></div><div id="stk"></div><div id="stkbar"></div>
 <div class="wrap">
-  <h1>เรียนเกาหลี 6 เดือน</h1>
+  <h1 id="apptitle">เรียนเกาหลี 6 เดือน</h1>
   <nav class="tabs" id="tabs">
     <button data-v="plan">แผน</button>
     <button data-v="cards">การ์ด <span id="due"></span></button>
@@ -313,8 +330,8 @@ function nextLesson(){for(var i=0;i<LESSONS.length;i++)if(!S.done[LESSONS[i].id]
 var view='plan';
 function go(v,arg){
   view=v;tStop();
-  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-v')===v||((v==='lesson'||v==='miss')&&b.getAttribute('data-v')==='plan'))});
-  if(v==='miss')vMiss();else if(v==='type')vType();else if(v==='plan')vPlan();else if(v==='lesson')vLesson(arg);else if(v==='cards')vCards(true);else if(v==='words')vWords();else if(v==='listen')vListen(true);
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.classList.toggle('on',b.getAttribute('data-v')===v||((v==='lesson'||v==='miss'||v==='deco')&&b.getAttribute('data-v')==='plan'))});
+  if(v==='deco')vDeco();else if(v==='miss')vMiss();else if(v==='type')vType();else if(v==='plan')vPlan();else if(v==='lesson')vLesson(arg);else if(v==='cards')vCards(true);else if(v==='words')vWords();else if(v==='listen')vListen(true);
   badge();window.scrollTo(0,0);
 }
 
@@ -324,7 +341,7 @@ function vPlan(){
   var h='<div class="stats"><div class="stat"><b>'+done+'/'+LESSONS.length+'</b><span>บทที่เรียนแล้ว</span></div><div class="stat"><b>'+S.cards.length+'</b><span>คำในการ์ด</span></div><div class="stat"><b>'+dueCount()+'</b><span>ต้องทวนวันนี้</span></div></div>';
   h+='<div class="box"><div class="muted">ความคืบหน้า '+pct+'% · คำศัพท์ทั้งคอร์ส '+ALLV.length+' คำ</div><div class="bar"><i style="width:'+pct+'%"></i></div>';
   h+='<div class="row">'+(nx?'<button class="btn main" data-act="open" data-id="'+nx.id+'">เรียนต่อ: บท '+nx.id+'</button>':'<button class="btn main" disabled>เรียนครบแล้ว 🎉</button>')+'<button class="btn ghost" data-act="go" data-v="cards">ทวนการ์ด</button></div>';
-  h+='<div class="row"><button class="btn ghost" data-act="go" data-v="miss">📕 สมุดข้อผิด ('+S.miss.length+')</button></div>';
+  h+='<div class="row"><button class="btn ghost" data-act="go" data-v="miss">📕 สมุดข้อผิด ('+S.miss.length+')</button><button class="btn ghost" data-act="go" data-v="deco">🎨 แต่งแอป</button></div>';
   var ex=expected(),gap=done-ex,st=streak(),dh='',d=new Date();d.setDate(d.getDate()-13);
   for(var i=0;i<14;i++){var k=ymd(d);dh+='<span class="'+(S.days[k]?'on ':'')+(isWE(d)?'we ':'')+(i===13?'td':'')+'">'+d.getDate()+'</span>';d.setDate(d.getDate()+1)}
   h+='<div class="stats" style="margin-top:12px;margin-bottom:0"><div class="stat"><b>🔥 '+st+'</b><span>วันติดต่อกัน (เสาร์-อาทิตย์ไม่นับขาด)</span></div><div class="stat"><b>'+(gap>=0?(gap?'+'+gap:'ตรงแผน'):gap)+'</b><span>'+(gap>0?'บท นำหน้าแผน':gap<0?'บท ช้ากว่าแผน':'เทียบกับแผน')+' (ควรถึงบทที่ '+ex+')</span></div></div><div class="days">'+dh+'</div><p class="muted" style="margin:4px 0 0">สีเขียว = วันที่ได้เรียน/ทวน · ขอบสีฟ้า = วันนี้</p>';
@@ -521,6 +538,14 @@ document.addEventListener('click',function(ev){
     S.my=S.my.concat(added);addWords(added);save();toast('เพิ่ม '+added.length+' คำ');vWords();badge();
   }
   else if(a==='delmy'){var i=+el.getAttribute('data-i'),v=S.my[i];if(!v)return;S.my.splice(i,1);S.cards=S.cards.filter(function(c){return!(c.k===v[0]&&c.t===v[1])});save();vWords();badge()}
+  else if(a==='sw'){D.accent=el.getAttribute('data-c');dSave();applyDeco();vDeco()}
+  else if(a==='bgdel'){D.bg='';dSave();applyDeco();vDeco()}
+  else if(a==='emo'){addSticker({e:el.getAttribute('data-e'),w:70})}
+  else if(a==='sedit'){if(!D.st.length){toast('ยังไม่มีสติกเกอร์');return}EDIT=true;SEL=null;renderStickers()}
+  else if(a==='sdel'){D.st=D.st.filter(function(s){return s.id!==SEL});SEL=null;dSave();renderStickers();if(view==='deco')vDeco()}
+  else if(a==='sdone'){EDIT=false;SEL=null;renderStickers();if(view==='deco')vDeco()}
+  else if(a==='sclear'){if(confirm('ลบสติกเกอร์ทั้งหมด?')){D.st=[];dSave();renderStickers();vDeco()}}
+  else if(a==='dreset'){if(confirm('คืนค่าการแต่งทั้งหมด (สี ชื่อ พื้นหลัง สติกเกอร์)?')){D={accent:'',title:'',bg:'',dim:.55,st:[]};dSave();EDIT=false;applyDeco();vDeco()}}
   else if(a==='tstart')tStart();
   else if(a==='tskip'){if(TG.on){tPick();$('tw').textContent=TG.it[0];$('tm').textContent=TG.it[1];var ti=$('tin');ti.value='';ti.focus()}}
   else if(a==='tsrc'){TG.src=el.getAttribute('data-s');TG.last=null;vType()}
@@ -543,6 +568,65 @@ document.addEventListener('click',function(ev){
 document.addEventListener('keydown',function(ev){if(ev.key==='Enter'&&ev.target.id==='lin'){var c=document.querySelector('[data-act="lcheck"]');if(c)c.click();return}if(ev.key==='Enter'&&ev.target.tagName==='INPUT'&&ev.target.classList.contains('inp')){var b=ev.target.closest('.ex');if(b)b.querySelector('[data-act="check"]').click()}});
 Array.prototype.forEach.call(document.querySelectorAll('#tabs button'),function(b){b.onclick=function(){go(b.getAttribute('data-v'))}});
 
+/* ---------- decorate ---------- */
+var DK='kor-deco-v1',D={accent:'',title:'',bg:'',dim:.55,st:[]},SEL=null,EDIT=false,DRAG=null;
+var SWS=['#2f6fed','#7c3aed','#a855f7','#ec4899','#f43f5e','#f97316','#eab308','#10b981','#0ea5e9','#111827'];
+var EMOS=['💜','💙','🩷','⭐','✨','🌸','🎀','🐰','🐻','🦋','🍓','👑','🎧','💌','🔥','🫶'];
+function dLoad(){try{var o=JSON.parse(lsGet(DK)||'null');if(o)D=Object.assign(D,o)}catch(e){}D.st=D.st||[]}
+function dSave(){try{localStorage.setItem(DK,JSON.stringify(D));return true}catch(e){toast('พื้นที่เก็บรูปเต็ม ลองลบสติกเกอร์หรือรูปพื้นหลังบางอัน');return false}}
+function lum(c){var n=parseInt(c.slice(1),16);return(0.299*(n>>16&255)+0.587*(n>>8&255)+0.114*(n&255))/255}
+function applyDeco(){
+  var de=document.documentElement.style;
+  if(D.accent){de.setProperty('--accent',D.accent);de.setProperty('--accent-ink',lum(D.accent)>.62?'#111':'#fff')}else{de.removeProperty('--accent');de.removeProperty('--accent-ink')}
+  $('apptitle').textContent=D.title||'เรียนเกาหลี 6 เดือน';
+  $('bgl').style.backgroundImage=D.bg?'url('+D.bg+')':'';document.body.classList.toggle('hasbg',!!D.bg);$('bgo').style.opacity=D.bg?D.dim:0;
+  renderStickers();
+}
+function stStyle(s){return 'left:'+s.x+'%;top:'+s.y+'%;width:'+s.w+'px;transform:translate(-50%,-50%) rotate('+(s.r||0)+'deg);'+(s.e?'font-size:'+Math.round(s.w*.8)+'px;line-height:1;text-align:center;':'')}
+function renderStickers(){
+  var L=$('stk');L.classList.toggle('edit',EDIT);
+  L.innerHTML=D.st.map(function(s){var c='st'+(SEL===s.id?' sel':'');return s.e?'<div class="'+c+'" data-id="'+s.id+'" style="'+stStyle(s)+'">'+esc(s.e)+'</div>':'<img class="'+c+'" data-id="'+s.id+'" src="'+s.src+'" draggable="false" alt="" style="'+stStyle(s)+'">'}).join('');
+  var bar=$('stkbar');if(!EDIT){bar.style.display='none';return}
+  var s=D.st.filter(function(x){return x.id===SEL})[0];bar.style.display='block';
+  bar.innerHTML=s?'<div class="muted">ขนาด</div><input type="range" id="sz" min="30" max="420" value="'+s.w+'"><div class="muted">หมุน</div><input type="range" id="rt" min="-180" max="180" value="'+(s.r||0)+'"><div class="row2"><button class="btn sm bad" data-act="sdel">ลบอันนี้</button><button class="btn sm main" data-act="sdone">เสร็จ</button></div>':'<div class="muted" style="margin-bottom:6px">ลากสติกเกอร์ไปวางตรงไหนก็ได้ · แตะเพื่อปรับขนาด/หมุน</div><div class="row2"><button class="btn sm main" data-act="sdone">เสร็จ</button></div>';
+  if(s){$('sz').oninput=function(){s.w=+this.value;posOne(s)};$('rt').oninput=function(){s.r=+this.value;posOne(s)};$('sz').onchange=$('rt').onchange=dSave}
+}
+function posOne(s){var el=document.querySelector('#stk [data-id="'+s.id+'"]');if(el)el.setAttribute('style',stStyle(s))}
+function addSticker(o){
+  var s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),x:35+Math.random()*30,y:30+Math.random()*30,r:0,w:o.w};if(o.e)s.e=o.e;else s.src=o.src;
+  D.st.push(s);if(!dSave()){D.st.pop();return}EDIT=true;SEL=s.id;renderStickers();toast('ลากไปวางได้เลย');if(view==='deco')vDecoCount();
+}
+function readImg(file,max,type,q,cb){
+  var r=new FileReader();r.onload=function(){var im=new Image();im.onload=function(){var sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL(type,q))};im.onerror=function(){toast('เปิดรูปนี้ไม่ได้')};im.src=r.result};r.readAsDataURL(file);
+}
+function vDecoCount(){var e=$('stc');if(e)e.textContent=D.st.length}
+function vDeco(){
+  var cur=D.accent||'';
+  var h='<div class="topbar"><button class="link" data-act="go" data-v="plan">← แผน</button></div><h2>🎨 แต่งแอป</h2>';
+  h+='<section class="box"><h3>ชื่อแอป</h3><input id="dtitle" class="inp" maxlength="30" placeholder="เรียนเกาหลี 6 เดือน" value="'+esc(D.title)+'"></section>';
+  h+='<section class="box"><h3>สีธีม</h3><div class="sws"><button class="sw'+(!cur?' on':'')+'" data-act="sw" data-c="" title="ค่าเริ่มต้น" style="background:linear-gradient(135deg,#2f6fed 50%,#6b9bff 50%)"></button>'+SWS.map(function(c){return '<button class="sw'+(cur===c?' on':'')+'" data-act="sw" data-c="'+c+'" style="background:'+c+'"></button>'}).join('')+'<input type="color" id="dcol" value="'+(cur||'#2f6fed')+'" title="เลือกสีเอง" style="width:40px;height:36px;border:0;background:none;padding:0"></div></section>';
+  h+='<section class="box"><h3>รูปพื้นหลัง (เช่น รูปศิลปิน)</h3>'+(D.bg?'<img class="thumb" src="'+D.bg+'" alt=""><div class="muted">ความจางของพื้นหลัง (จางมาก = อ่านง่าย)</div><input type="range" id="ddim" min="0.15" max="0.9" step="0.05" value="'+D.dim+'">':'')+'<div class="row2"><label class="btn sm main">'+(D.bg?'เปลี่ยนรูป':'อัปโหลดรูป')+'<input type="file" id="dbg" accept="image/*" hidden></label>'+(D.bg?'<button class="btn sm ghost" data-act="bgdel">เอาออก</button>':'')+'</div></section>';
+  h+='<section class="box"><h3>สติกเกอร์ (<span id="stc">'+D.st.length+'</span>)</h3><p class="muted">อัปโหลดรูป (PNG พื้นใสสวยสุด) หรือแตะอีโมจิ แล้วลากไปติดตรงไหนก็ได้ สติกเกอร์ไม่บังการกด</p><div class="row2"><label class="btn sm main">อัปโหลดสติกเกอร์<input type="file" id="dst" accept="image/*" multiple hidden></label><button class="btn sm ghost" data-act="sedit">จัดวาง/แก้ไข</button><button class="btn sm ghost" data-act="sclear">ลบทั้งหมด</button></div><div class="sws" style="margin-top:10px">'+EMOS.map(function(e){return '<button class="emo" data-act="emo" data-e="'+e+'">'+e+'</button>'}).join('')+'</div></section>';
+  h+='<p class="muted">รูปพื้นหลังและสติกเกอร์เก็บในเครื่องนี้เท่านั้น (ไม่ซิงก์ข้ามเครื่อง เพราะไฟล์รูปใหญ่เกินที่เก็บข้อมูลฟรี)</p><div class="row"><button class="btn ghost" data-act="dreset">คืนค่าการแต่งทั้งหมด</button></div>';
+  $('view').innerHTML=h;
+  $('dtitle').oninput=function(){D.title=this.value.trim();dSave();applyDeco()};
+  $('dcol').onchange=function(){D.accent=this.value;dSave();applyDeco();vDeco()};
+  if($('ddim'))$('ddim').oninput=function(){D.dim=+this.value;applyDeco()},$('ddim').onchange=dSave;
+  $('dbg').onchange=function(){var f=this.files[0];if(!f)return;readImg(f,1400,'image/jpeg',.82,function(u){var old=D.bg;D.bg=u;if(!dSave()){D.bg=old;return}applyDeco();vDeco();toast('ตั้งพื้นหลังแล้ว')})};
+  $('dst').onchange=function(){Array.prototype.forEach.call(this.files,function(f){readImg(f,360,'image/png',1,function(u){addSticker({src:u,w:130})})})};
+}
+(function(){
+  var L=$('stk');
+  L.addEventListener('pointerdown',function(ev){if(!EDIT)return;var el=ev.target.closest('.st');if(!el){SEL=null;renderStickers();return}
+    ev.preventDefault();var id=el.getAttribute('data-id'),s=D.st.filter(function(x){return x.id===id})[0];if(!s)return;
+    SEL=id;DRAG={s:s,dx:ev.clientX-s.x/100*innerWidth,dy:ev.clientY-s.y/100*innerHeight};try{el.setPointerCapture(ev.pointerId)}catch(e){}
+    Array.prototype.forEach.call(L.querySelectorAll('.st'),function(e){e.classList.toggle('sel',e===el)})});
+  L.addEventListener('pointermove',function(ev){if(!DRAG)return;var s=DRAG.s;s.x=Math.max(0,Math.min(100,(ev.clientX-DRAG.dx)/innerWidth*100));s.y=Math.max(0,Math.min(100,(ev.clientY-DRAG.dy)/innerHeight*100));posOne(s)});
+  function end(){if(DRAG){DRAG=null;dSave();renderStickers()}}
+  L.addEventListener('pointerup',end);L.addEventListener('pointercancel',end);
+})();
+
+dLoad();applyDeco();
 load();go('plan');initFB();
 })();
 </script>
