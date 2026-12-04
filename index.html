@@ -102,7 +102,7 @@ details.wk summary::-webkit-details-marker{display:none}
 .wr .t{flex:1;min-width:0;font-size:14px;color:var(--mute)}
 .wr .in{font-size:11px;color:var(--good);white-space:nowrap}
 .add{border:1px solid var(--line);background:var(--bg);color:var(--accent);border-radius:8px;font:inherit;font-size:13px;padding:3px 9px;cursor:pointer}
-.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
 .toast.on{opacity:1}
 .opts2{display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:13px;color:var(--mute)}
 .days{display:flex;gap:5px;margin-top:8px}
@@ -154,11 +154,16 @@ body.kbon .wrap{padding-bottom:280px}
 .step .sn{width:30px;height:30px;border-radius:50%;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}
 .step.ok .sn{background:var(--good);color:#fff}
 .step>div{flex:1}
+#gate{display:none;position:fixed;inset:0;z-index:20;background:var(--bg);align-items:center;justify-content:center;padding:20px;overflow:auto}
+body.locked #gate{display:flex}
+body.locked .wrap,body.locked #stk{display:none}
+#gate .gbox{width:min(100%,380px)}
+#gate h1{text-align:center;margin-bottom:4px}
 .thumb{width:100%;max-height:160px;object-fit:cover;border-radius:12px;margin:6px 0}
 </style>
 </head>
 <body>
-<div id="bgl"></div><div id="bgo"></div><div id="stk"></div><div id="stkbar"></div><div id="pop"></div><div id="kb"></div><button id="kbt" class="btn sm main">⌨️ แป้นเกาหลี</button>
+<div id="gate"></div><div id="bgl"></div><div id="bgo"></div><div id="stk"></div><div id="stkbar"></div><div id="pop"></div><div id="kb"></div><button id="kbt" class="btn sm main">⌨️ แป้นเกาหลี</button>
 <div class="wrap">
   <h1 id="apptitle">เรียนเกาหลี 6 เดือน</h1>
   <nav class="tabs" id="tabs">
@@ -222,11 +227,29 @@ function fix(){S.done=S.done||{};S.cards=S.cards||[];S.days=S.days||{};S.my=S.my
 /* ---------- firebase sync (email login) ---------- */
 var FB=null,USER=null,pushT=null,syncMsg='';
 function fbReady(){var c=window.FIREBASE_CONFIG;return !!(c&&c.apiKey)}
+var OFFLINE=false,AUTHED=false;
+function gate(st){
+  var t=esc(D.title||'เรียนเกาหลี 6 เดือน'),h='<div class="gbox"><h1>'+t+'</h1>';
+  if(st==='loading')h+='<p class="muted" style="text-align:center">กำลังโหลด...</p>';
+  else if(st==='error')h+='<div class="box"><p>เชื่อมต่อระบบล็อกอินไม่ได้ (อาจไม่มีอินเทอร์เน็ต)</p><div class="row"><button class="btn main" data-act="retry">ลองใหม่</button><button class="btn ghost" data-act="offline">ใช้แบบออฟไลน์</button></div><p class="muted" style="margin-top:8px">โหมดออฟไลน์ใช้ข้อมูลในเครื่องนี้ จะซิงก์เมื่อเข้าสู่ระบบครั้งถัดไป</p></div>';
+  else h+='<p class="muted" style="text-align:center;margin-bottom:14px">เข้าสู่ระบบเพื่อเริ่มเรียน ความคืบหน้าจะซิงก์ทุกเครื่อง</p><div class="box"><input id="em" class="inp" type="email" autocomplete="email" placeholder="อีเมล"><input id="pw" class="inp" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)" style="margin-top:8px"><div class="row"><button class="btn main" data-act="login">เข้าสู่ระบบ</button></div><div class="row"><button class="btn ghost" data-act="signup">สมัครใหม่</button><button class="btn ghost" data-act="reset">ลืมรหัสผ่าน</button></div></div>';
+  $('gate').innerHTML=h+'</div>';
+}
+function lock(st){document.body.classList.add('locked');gate(st)}
+function unlock(){document.body.classList.remove('locked');$('gate').innerHTML=''}
 function initFB(){
-  if(!fbReady()||typeof firebase==='undefined')return;
+  if(!fbReady())return;
+  if(!OFFLINE)lock('loading');
+  if(typeof firebase==='undefined'){if(!OFFLINE)lock('error');return}
+  if(FB)return;
   try{firebase.initializeApp(window.FIREBASE_CONFIG);FB={auth:firebase.auth(),db:firebase.firestore()};
-    FB.auth.onAuthStateChanged(function(u){USER=u;if(u)pull();else if(view==='plan')vPlan()});
-  }catch(e){FB=null}
+    FB.auth.onAuthStateChanged(function(u){
+      USER=u;AUTHED=true;
+      if(u){OFFLINE=false;unlock();pull();go(view==='lesson'?'plan':view)}
+      else if(!OFFLINE)lock('login');
+    });
+    setTimeout(function(){if(!AUTHED&&!OFFLINE)lock('error')},10000);
+  }catch(e){FB=null;if(!OFFLINE)lock('error')}
 }
 function docRef(){return FB.db.collection('users').doc(USER.uid)}
 function merge(a,b){
@@ -259,11 +282,10 @@ function push(now){
 function refreshSync(){var e=$('syncmsg');if(e)e.textContent=syncMsg}
 function authErr(e){var m={'auth/invalid-credential':'อีเมลหรือรหัสผ่านไม่ถูกต้อง','auth/wrong-password':'รหัสผ่านไม่ถูกต้อง','auth/user-not-found':'ไม่พบบัญชีนี้','auth/email-already-in-use':'อีเมลนี้สมัครแล้ว ลองเข้าสู่ระบบ','auth/weak-password':'รหัสผ่านต้องยาว 6 ตัวขึ้นไป','auth/invalid-email':'รูปแบบอีเมลไม่ถูกต้อง','auth/too-many-requests':'ลองบ่อยเกินไป รอสักครู่','auth/network-request-failed':'ไม่มีอินเทอร์เน็ต'};return m[e.code]||('เกิดข้อผิดพลาด ('+e.code+')')}
 function accBox(){
-  var h='<div class="month">บัญชีและซิงก์</div><div class="box">';
-  if(!fbReady())return h+'<p class="muted">ยังไม่ได้ตั้งค่า Firebase — ใส่ค่าใน firebase-config.js ตาม README แล้วจะล็อกอินด้วยอีเมลและซิงก์ข้ามเครื่องได้</p></div>';
-  if(!FB)return h+'<p class="muted">โหลด Firebase ไม่ได้ (อาจไม่มีอินเทอร์เน็ต) ใช้งานต่อได้ ข้อมูลยังเก็บในเครื่อง</p></div>';
+  if(!fbReady())return '';
+  var h='<div class="month">บัญชี</div><div class="box">';
   if(USER)return h+'<p>เข้าสู่ระบบเป็น <b>'+esc(USER.email)+'</b></p><p class="muted" id="syncmsg">'+esc(syncMsg)+'</p><div class="row2"><button class="btn sm main" data-act="sync">ซิงก์ตอนนี้</button><button class="btn sm ghost" data-act="logout">ออกจากระบบ</button></div></div>';
-  return h+'<p class="muted">ล็อกอินเพื่อซิงก์ความคืบหน้าระหว่างมือถือกับคอม (ข้อมูลในเครื่องนี้จะรวมเข้ากับบัญชี ไม่หาย)</p><input id="em" class="inp" type="email" autocomplete="email" placeholder="อีเมล"><input id="pw" class="inp" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (6 ตัวขึ้นไป)" style="margin-top:8px"><div class="row2"><button class="btn sm main" data-act="login">เข้าสู่ระบบ</button><button class="btn sm ghost" data-act="signup">สมัครใหม่</button><button class="btn sm ghost" data-act="reset">ลืมรหัสผ่าน</button></div></div>';
+  return h+'<p class="muted">โหมดออฟไลน์: ข้อมูลอยู่ในเครื่องนี้เท่านั้น</p><div class="row2"><button class="btn sm main" data-act="retry">เข้าสู่ระบบ</button></div></div>';
 }
 
 /* ---------- mistakes ---------- */
@@ -578,7 +600,9 @@ document.addEventListener('click',function(ev){
     (a==='login'?FB.auth.signInWithEmailAndPassword(em,pw):FB.auth.createUserWithEmailAndPassword(em,pw)).then(function(){toast(a==='login'?'เข้าสู่ระบบแล้ว':'สมัครเรียบร้อย')}).catch(function(e){toast(authErr(e))});
   }
   else if(a==='reset'){var em2=$('em').value.trim();if(!em2){toast('กรอกอีเมลก่อน');return}FB.auth.sendPasswordResetEmail(em2).then(function(){toast('ส่งลิงก์ตั้งรหัสใหม่ไปที่อีเมลแล้ว')}).catch(function(e){toast(authErr(e))})}
-  else if(a==='logout'){FB.auth.signOut().then(function(){toast('ออกจากระบบแล้ว (ข้อมูลยังอยู่ในเครื่อง)')})}
+  else if(a==='logout'){if(!confirm('ออกจากระบบ? ข้อมูลในเครื่องนี้จะถูกล้าง (ข้อมูลในบัญชียังอยู่ครบ)'))return;clearTimeout(pushT);FB.auth.signOut().then(function(){S={done:{},cards:[],dir:'ko',days:{},my:[],miss:[],best:{words:0,sent:0},start:today()};lsSet(KEY,JSON.stringify(S));go('plan');lock('login')})}
+  else if(a==='retry'){OFFLINE=false;initFB();if(FB&&!USER)lock('login')}
+  else if(a==='offline'){OFFLINE=true;unlock();go('plan')}
   else if(a==='sync')pull();
   else if(a==='lmode'){LS.mode=el.getAttribute('data-m');LS.ok=LS.n=0;vListen(true)}
   else if(a==='lsrc'){LS.src=el.getAttribute('data-s');LS.ok=LS.n=0;vListen(true)}
