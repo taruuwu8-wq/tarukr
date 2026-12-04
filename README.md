@@ -1,6 +1,7 @@
 # tarukr — เรียนเกาหลี 6 เดือน
 
-เว็บ: https://tarukr.web.app (หลัง deploy)
+เว็บ: https://taruuwu8-wq.github.io/tarukr/ (GitHub Pages, อัปเดตอัตโนมัติเมื่อ push เข้า main)
+ข้อมูลผู้ใช้: Firebase Auth (อีเมล) + Firestore
 
 เว็บแอปเรียนภาษาเกาหลี 120 บท (24 สัปดาห์ จ.–ศ.) พร้อมการ์ดคำศัพท์ ฝึกฟัง ฝึกพิมพ์ สมุดข้อผิด และซิงก์ผ่าน Firebase
 เป็นเว็บแบบ static ล้วน ไม่มี backend ความคืบหน้าเก็บใน localStorage ของเบราว์เซอร์
@@ -55,12 +56,10 @@ git push -u origin main
 ถ้ายังไม่ใส่ config แอปก็ใช้ได้ปกติ แค่เก็บข้อมูลในเครื่องอย่างเดียว
 
 ## Deploy
-```bash
-npm install -g firebase-tools
-firebase login
-# โปรเจกต์ตั้งไว้แล้วใน .firebaserc (tarukr)
-firebase deploy                    # ขึ้นทั้ง hosting และ firestore.rules
-```
+- **เว็บ:** GitHub Pages ผ่าน `.github/workflows/pages.yml` — push เข้า `main` แล้วเว็บอัปเดตเอง (Settings → Pages → Source: GitHub Actions)
+- **Firebase:** ใช้แค่ Auth + Firestore ไม่ต้อง deploy hosting
+  - Authentication → Settings → Authorized domains → เพิ่ม `taruuwu8-wq.github.io`
+  - ถ้าแก้ `firestore.rules` ให้ก๊อปไปวางใน Console → Firestore → Rules (หรือ `firebase deploy --only firestore:rules`)
 
 ## หมายเหตุ
 - เสียงอ่านใช้ Web Speech API (เสียงเกาหลีของเครื่อง) บน iPhone ใช้ได้ใน Safari
